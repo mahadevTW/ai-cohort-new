@@ -6,6 +6,10 @@ class OpenAIClient:
         self.api_key = api_key
         self.http_client = httpx.Client(timeout=10)
 
+    def get_todays_date(self):
+        from datetime import date
+        return date.today().isoformat()
+    
     def chat(self, message, conversation_id=None):
         # 1. for this question , query the chroma db for top 3 relevent chunks
         # 2. Build context based on the retrieved chunks and pass the updated context + question to the LLM
@@ -30,7 +34,16 @@ class OpenAIClient:
                     {"role": "system", "content": "You are HR assitent to Rebind Rise, answer policy related quetions based on provided context only, if the context is not enough to answer, say You dont know politly, do not generate answers for policy based on your knolewdge"},
                     * c,
                     {"role": "user", "content": message_with_context}
-                    ]
+                    ],
+                "tools":[
+                    {
+                        "type":"function",
+                        "function": {
+                            "name": "get_todays_date",
+                            "description": "Returns today's date in ISO format"
+                        },
+                    }
+                    ],
             }
         )
         r = response.json()
