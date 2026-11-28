@@ -25,7 +25,21 @@ URL = "http://127.0.0.1:8765/mcp"
 
 DEFAULT_GOAL = "Apply for 1 day of casual leave on 2027-11-20 and notify my manager."   # any weekday after today works
 SYSTEM = "You are an HR assistant. Use the tools to complete the goal."
+#  tool mapping stored for each tool which server the tool belongs to
+tool_mapping = {
+            
+}
+ 
+ 
+# server to api clinet mapping
+server_to_client = {
+    "mcp_s1": URL,
+    "mcp_s2": URL,
+}
 
+def get_date():
+    from datetime import date
+    return date.today().isoformat()
 
 def list_tools():
     async def go():
@@ -35,15 +49,41 @@ def list_tools():
 
 
 def call_tool(name, args):
+    # 1. tool can be local or can be on mcp
+    # 2. tool can belong to any mcp server we dont know
+    
+    #  step : 
+    #  1. detect which mcp server this tool belong to
+    #  or detect if its local mcp server
+    # based on this , fire the tool
+    
+    server_name = tool_mapping.get(name)
+    client = server_to_client.get(server_name)
     async def go():
-        async with Client(URL) as hr_mcp_client:
+        async with Client(client) as hr_mcp_client:
             return await hr_mcp_client.call_tool(name, args, raise_on_error=False)
     return asyncio.run(go()).content[0].text
 
 
 def main(goal):
     # 1. Ask the server what tools it has, and turn them into the format OpenAI expects.
+    
+    # tool to mcp server name mapping
+    
+    # mcp s1    
     all_tools = list_tools()
+    for t in all_tools:
+        tool_mapping[t.name] = "mcp_s1"
+    
+    # mcp s2
+    all_tools2 = list_tools()
+    for t in all_tools2:
+            tool_mapping[t.name] = "mcp_s2"
+        
+    local_tools  = []
+    for t in local_tools:
+        tool_mapping[t.name] = "local"
+    
     
     tools = [
         {"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.input_schema}}

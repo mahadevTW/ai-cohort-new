@@ -1,0 +1,24 @@
+{
+  "servers": [
+    {
+      "name": "hr-desk",
+      "command": "python week-07-mcp/hr_mcp_server.py",
+      "url": "http://127.0.0.1:8765/mcp",
+      "allowedTools": [
+        "get_leave_balance",
+        "get_holidays",
+        "apply_leave",
+        "notify_manager",
+        "get_current_salary",
+        "greet",
+        "search_policy"
+      ]
+    },
+    {
+      "name": "swiggy-food",
+      "type": "http",
+      "url": "https://mcp.swiggy.com/food",
+      "allowedTools": []
+    }
+  ]
+}

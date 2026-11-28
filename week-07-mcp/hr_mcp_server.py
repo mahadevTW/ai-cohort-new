@@ -11,6 +11,7 @@ Every tool call is logged in that terminal: the tool, its inputs, its result, an
 Two rules:
   * Never print() to stdout here. Over stdio a print breaks the conversation. Log to stderr instead.
   * No tool takes an employee id. The server knows who is calling (Asha); the model is never asked.
+
 """
 
 import functools
@@ -28,21 +29,7 @@ NOTIFICATIONS = []
 READ_ONLY = {"readOnlyHint": True}       # a label the client can read: "this tool changes nothing"
 
 
-def logged(tool):
-    """Wrap a tool so every call is written to the server terminal (stderr, never stdout)."""
-    @functools.wraps(tool)
-    def wrapper(*args, **kwargs):
-        result = tool(*args, **kwargs)
-        log = functools.partial(print, file=sys.stderr)
-        log(f"\n[tool call] {tool.__name__}({kwargs}) -> {result}")
-        log(f"   leave_requests: {LEAVE_REQUESTS}")
-        log(f"   notifications:  {NOTIFICATIONS}")
-        return result
-    return wrapper
-
-
 @mcp.tool(annotations=READ_ONLY)
-@logged
 def get_leave_balance() -> dict:
     """Get how many casual leave days are left. Use it before applying for leave."""
     used = sum(r["days"] for r in LEAVE_REQUESTS)
@@ -50,14 +37,12 @@ def get_leave_balance() -> dict:
 
 
 @mcp.tool(annotations=READ_ONLY)
-@logged
 def get_holidays() -> list[str]:
     """List the upcoming company holidays."""
     return ["2026-12-25 Christmas", "2027-01-26 Republic Day"]
 
 
 @mcp.tool
-@logged
 def apply_leave(start_date: str, days: int) -> dict | str:
     """Apply for casual leave. This WRITES to the HR system.
     start_date is YYYY-MM-DD and must be a weekday after today. Asking twice for the same dates is safe."""
@@ -75,7 +60,6 @@ def apply_leave(start_date: str, days: int) -> dict | str:
 
 
 @mcp.tool
-@logged
 def notify_manager(request_id: int, note: str) -> dict | str:
     """Send the manager a short message about a leave request. This SENDS a message.
     Use it only after apply_leave worked, with the request_id it returned. Asking twice is safe."""
